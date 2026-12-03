@@ -376,7 +376,7 @@ textarea{resize:vertical;min-height:64px}
         <div class="form-row fr3">
           <div><label>Job Opened</label><input type="date" id="fOpened"></div>
           <div><label>Required Delivery</label><input type="date" id="fRequired"></div>
-          <div><label>Actual Delivery</label><input type="date" id="fActual"></div>
+          <div><label>Completion Date</label><input type="date" id="fActual"></div>
         </div>
 
         <div class="subhead">Job Card Checks</div>
@@ -415,7 +415,7 @@ textarea{resize:vertical;min-height:64px}
   <!-- ═══ JOB REGISTER ═══ -->
   <div id="tabReg" class="content" style="display:none">
     <div class="card">
-      <div class="card-hdr"><h2>Job Register — inspection, release &amp; delivery record</h2>
+      <div class="card-hdr"><h2>Job Register — inspection, release &amp; completion record</h2>
         <button class="btn btn-sm btn-gold" onclick="openReg()">+ Add job line</button></div>
       <div class="card-body" style="padding-bottom:0">
         <div class="toolbar">
@@ -428,8 +428,8 @@ textarea{resize:vertical;min-height:64px}
               <option value="due">Not released, past due</option>
               <option value="gaps">Released with check gaps</option>
               <option value="nococ">Released, no CoC</option>
-              <option value="nodel">Released, no delivery date</option>
-              <option value="late">Delivered late</option>
+              <option value="nodel">Released, no completion date</option>
+              <option value="late">Completed late</option>
             </select></div>
           <button class="btn btn-outline" onclick="exportReg()">Export to Excel (CSV)</button>
         </div>
@@ -479,7 +479,7 @@ textarea{resize:vertical;min-height:64px}
         <div class="calc-strip"><span>Reporting period: <b id="aPeriod"></b></span><span><a href="#" onclick="switchTab('dash');return false">Change on the Dashboard</a></span></div>
         <div id="auditBody"></div>
         <div class="sect">5. Management comment, analysis and actions (9.1.3, 9.3.3)</div>
-        <div class="form-row"><textarea id="aComments" style="min-height:120px" placeholder="What the results show, causes of any late deliveries or nonconformities, actions agreed, and who is responsible." onchange="saveSetting('audit_comments',this.value)"></textarea></div>
+        <div class="form-row"><textarea id="aComments" style="min-height:120px" placeholder="What the results show, causes of any late completions or nonconformities, actions agreed, and who is responsible." onchange="saveSetting('audit_comments',this.value)"></textarea></div>
         <div class="form-row fr2">
           <div><label>Reviewed by (name / position)</label><input type="text" id="aReviewer" onchange="saveSetting('audit_reviewer',this.value)"></div>
           <div><label>Review date</label><input type="date" id="aDate"></div>
@@ -547,7 +547,7 @@ textarea{resize:vertical;min-height:64px}
       <div class="form-row fr4">
         <div><label>Job Opened</label><input type="date" id="rOpened"></div>
         <div><label>Required Delivery</label><input type="date" id="rReq"></div>
-        <div><label>Actual Delivery</label><input type="date" id="rAct"></div>
+        <div><label>Completion Date</label><input type="date" id="rAct"></div>
         <div><label>Hours Logged</label><input type="number" id="rHrs" step="0.25"></div>
       </div>
       <div class="subhead">Job Card Checks</div>
@@ -880,7 +880,7 @@ function renderDash(){
   const tile=(lbl,v,sub,extra='',warn=false)=>`<div class="kpi${warn?' warn':''}"><div class="k-lbl">${lbl}</div><div class="k-val">${v}</div><div class="k-sub">${sub}</div>${extra}</div>`;
   $('kpiGrid').innerHTML =
     tile('Jobs completed', k.jobsCompleted, 'Released in period') +
-    tile('On-time delivery', pct(k.otd), `${k.onTime} of ${k.deliveries} deliveries with dates`, tgt(k.otd,tO)) +
+    tile('On-time completion', pct(k.otd), `${k.onTime} of ${k.deliveries} completed jobs with dates`, tgt(k.otd,tO)) +
     tile('First-pass yield', pct(k.fpy), 'Released with no FAIL or NCR', tgt(k.fpy,tF)) +
     tile('CoCs issued', k.cocs, 'Certificates of Conformance') +
     tile('NCRs raised', k.ncrRaised, 'Clause 8.7 / 10.2') +
@@ -889,15 +889,15 @@ function renderDash(){
     tile('Released, check gaps', k.gaps, 'Checks left blank','',k.gaps>0);
   const tr=trend(to);
   const mLbl=m=>new Date(m+'T12:00:00').toLocaleDateString('en-AU',{month:'short',year:'2-digit'});
-  $('trendTbl').innerHTML = `<thead><tr><th>Month</th><th class="n">Jobs opened</th><th class="n">Jobs completed</th><th class="n">Delivered on time</th><th class="n">Delivered late</th><th class="n">On-time %</th><th class="n">First-pass yield</th><th class="n">NCRs raised</th></tr></thead><tbody>`+
+  $('trendTbl').innerHTML = `<thead><tr><th>Month</th><th class="n">Jobs opened</th><th class="n">Jobs completed</th><th class="n">Completed on time</th><th class="n">Completed late</th><th class="n">On-time %</th><th class="n">First-pass yield</th><th class="n">NCRs raised</th></tr></thead><tbody>`+
     tr.map(r=>`<tr><td>${mLbl(r.month)}</td><td class="n">${r.opened}</td><td class="n">${r.completed}</td><td class="n">${r.onTime}</td><td class="n">${r.late}</td><td class="n">${pct(r.otd)}</td><td class="n">${pct(r.fpy)}</td><td class="n">${r.ncrs}</td></tr>`).join('')+
     `</tbody><tfoot><tr><td>Total</td>${['opened','completed','onTime','late'].map(k=>`<td class="n">${tr.reduce((a,r)=>a+r[k],0)}</td>`).join('')}<td class="n"></td><td class="n"></td><td class="n">${tr.reduce((a,r)=>a+r.ncrs,0)}</td></tr></tfoot>`;
   $('chartJobs').innerHTML = `<h3>Jobs completed per month</h3><p class="sub">Released jobs, by completed date</p>` + barChart(tr.map(r=>mLbl(r.month)), [{name:'Jobs completed', color:'#1F1F1F', vals:tr.map(r=>r.completed)}]);
-  $('chartOtd').innerHTML = `<h3>Deliveries: on time vs late</h3><p class="sub">Job lines with required and actual delivery dates</p>
+  $('chartOtd').innerHTML = `<h3>Completions: on time vs late</h3><p class="sub">Job lines with required and completion dates</p>
     <div class="legend"><span><i style="background:#1A7A3C"></i>On time</span><span><i style="background:#B42318"></i>Late</span></div>` +
     barChart(tr.map(r=>mLbl(r.month)), [{name:'On time', color:'#1A7A3C', vals:tr.map(r=>r.onTime)},{name:'Late', color:'#B42318', vals:tr.map(r=>r.late)}]);
   const cr=byCustomer(from,to);
-  $('custTbl').innerHTML = `<thead><tr><th>Customer</th><th class="n">Jobs opened</th><th class="n">Jobs completed</th><th class="n">Deliveries measured</th><th class="n">On time</th><th class="n">On-time %</th><th class="n">First-pass yield</th><th class="n">NCRs raised</th></tr></thead><tbody>`+
+  $('custTbl').innerHTML = `<thead><tr><th>Customer</th><th class="n">Jobs opened</th><th class="n">Jobs completed</th><th class="n">Completions measured</th><th class="n">On time</th><th class="n">On-time %</th><th class="n">First-pass yield</th><th class="n">NCRs raised</th></tr></thead><tbody>`+
     (cr.length ? cr.map(r=>`<tr><td>${esc(r.c)}</td><td class="n">${r.opened}</td><td class="n">${r.completed}</td><td class="n">${r.del}</td><td class="n">${r.ot}</td><td class="n">${pct(r.otd)}</td><td class="n">${pct(r.fpy)}</td><td class="n">${r.ncr}</td></tr>`).join('') : `<tr><td colspan="8" class="empty">No customer activity in this period.</td></tr>`)+`</tbody>`;
 }
 function barChart(labels, series){
@@ -1231,7 +1231,7 @@ function renderReg(){
   let rows=DATA.reg.filter(regFilterFn(f)).filter(r=>!q||[r.job_no,r.customer,r.part_desc,r.customer_ref,r.coc_no,r.operator,r.notes].some(v=>(v||'').toLowerCase().includes(q)));
   rows=rows.sort((a,b)=>(b.job_opened||'').localeCompare(a.job_opened||'')||b.id-a.id);
   $('regCount').textContent=`${rows.length} of ${DATA.reg.length} job lines · ${distinct(rows)} job numbers. Click a line to view or edit every field.`;
-  $('regTbl').innerHTML=`<thead><tr><th>Job No</th><th>Customer</th><th>Part</th><th>Opened</th><th>Required</th><th>Delivered</th><th>Checks</th><th>Released</th><th>CoC</th><th>On time</th><th>NCRs</th></tr></thead><tbody>`+
+  $('regTbl').innerHTML=`<thead><tr><th>Job No</th><th>Customer</th><th>Part</th><th>Opened</th><th>Required</th><th>Completed</th><th>Checks</th><th>Released</th><th>CoC</th><th>On time</th><th>NCRs</th></tr></thead><tbody>`+
     (rows.length?rows.map(r=>{const c=C(r); return `<tr onclick="openReg(${r.id})">
       <td><strong>${esc(r.job_no)}</strong></td><td>${esc(r.customer||'—')}</td><td class="wrap">${esc((r.part_desc||'—').slice(0,60))}</td>
       <td>${fmtDate(r.job_opened)}</td><td>${fmtDate(r.required_date)}</td><td>${fmtDate(r.actual_delivery)}</td>
@@ -1274,7 +1274,7 @@ function cocFromModal(){ const r=DATA.allReg.find(x=>x.id===modalRegId); if(r){ 
 function csv(rows){ return '﻿'+rows.map(r=>r.map(v=>{ v=v===null||v===undefined?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(',')).join('\r\n'); }
 function download(name,text){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
 function exportReg(){
-  const h=['Record ID','Job No','Customer','Customer Ref / PO','Part Description','Material','Drawing No','Operator','Qty Ordered','Qty Supplied','Job Opened','Required Delivery','Actual Delivery',...STAGES.map(s=>s.label.replace('·','-')),'Heat / Batch','Released (Y/N)','Released By','Release Date','CoC Number','CoC Date','CoC Issued By','Hours Logged','Record Source','Notes','Inspection Result','Completed Date','Days Late','On Time','NCRs','First Pass','Open & Past Due'];
+  const h=['Record ID','Job No','Customer','Customer Ref / PO','Part Description','Material','Drawing No','Operator','Qty Ordered','Qty Supplied','Job Opened','Required Date','Completion Date',...STAGES.map(s=>s.label.replace('·','-')),'Heat / Batch','Released (Y/N)','Released By','Release Date','CoC Number','CoC Date','CoC Issued By','Hours Logged','Record Source','Notes','Inspection Result','Completed Date','Days Late','On Time','NCRs','First Pass','Open & Past Due'];
   const rows=DATA.reg.map(r=>{const c=C(r); return [r.record_id,r.job_no,r.customer,r.customer_ref,r.part_desc,r.material,r.drawing,r.operator,r.qty_ordered,r.qty_supplied,fmtDate(r.job_opened),fmtDate(r.required_date),fmtDate(r.actual_delivery),...STAGES.map(s=>r[s.key]),r.heat_no,r.released,r.released_by,fmtDate(r.release_date),r.coc_no,fmtDate(r.coc_date),r.coc_by,r.hours,r.source,r.notes,c.result,fmtDate(c.completed),c.daysLate,c.onTime===null?'':c.onTime?'Y':'N',c.ncrs,c.firstPass===null?'':c.firstPass?'Y':'N',c.pastDue?'Y':''].map(v=>v==='—'?'':v);});
   download(`JEN-QMS-REG-001 Job Register ${today()}.csv`, csv([h,...rows]));
 }
@@ -1683,14 +1683,14 @@ function auditData(){
   const met=(v,t)=>v===null?'-':(v>=t?'Yes':'No');
   return {from,to,k,
     s1:[['Jobs completed (released)',String(k.jobsCompleted),'-','-','8.6 Release of products'],
-        ['On-time delivery',pct(k.otd),pct(tO),met(k.otd,tO),'9.1.2 Customer satisfaction'],
+        ['On-time completion',pct(k.otd),pct(tO),met(k.otd,tO),'9.1.2 Customer satisfaction'],
         ['First-pass yield',pct(k.fpy),pct(tF),met(k.fpy,tF),'8.6 / 8.7'],
         ['Certificates of Conformance issued',String(k.cocs),'-','-','8.6 Release of products'],
-        ['Deliveries with a delivery date recorded',String(k.deliveries),'-','-','7.5 Documented information']],
+        ['Completed jobs with a completion date recorded',String(k.deliveries),'-','-','7.5 Documented information']],
     s2:[['NCRs raised in period',k.ncrRaised],['NCRs closed in period',k.ncrClosed],['NCRs open now',k.ncrOpen],['NCRs open and past target close date',k.ncrOverdue],
         ['Average days to close (NCRs closed in period)',k.avgDaysClose===null?'-':k.avgDaysClose.toFixed(1)],['Customer complaints raised in period',k.complaints]],
     s3:[['Released job lines in period',k.relLines],['…with all six checks recorded',k.relLines-k.gaps],['…with checks left blank',k.gaps],
-        ['…with a CoC number recorded',k.withCoc],['…with an actual delivery date recorded',k.withDel],['Jobs not released and past required delivery (all dates)',k.pastDue]],
+        ['…with a CoC number recorded',k.withCoc],['…with a completion date recorded',k.withDel],['Jobs not released and past required delivery (all dates)',k.pastDue]],
     s4:trend(to)};
 }
 function renderAudit(){
@@ -1758,7 +1758,7 @@ function embedCode(){
   const card=(v,t)=>`<div style='flex:1 1 180px;background:#171717;border-top:4px solid #FABE2E;border-radius:6px;padding:18px 20px'><div style='font-size:34px;font-weight:700;color:#FABE2E;line-height:1.1'>${esc(v)}</div><div style='font-size:14px;color:#ffffff;margin-top:6px'>${esc(t)}</div><div style='font-size:11px;color:#b3b3b3;margin-top:4px'>${esc(label)}</div></div>`;
   const p=x=>x===null?'—':Math.round(x*100)+'%';
   return `<div style='font-family:Century Gothic,Arial,sans-serif;display:flex;flex-wrap:wrap;gap:12px;max-width:980px;margin:0 auto'>`+
-    card(k.jobsCompleted.toLocaleString('en-AU'),'Jobs completed')+card(p(k.otd),'On-time delivery')+card(p(k.fpy),'First-pass yield')+
+    card(k.jobsCompleted.toLocaleString('en-AU'),'Jobs completed')+card(p(k.otd),'On-time completion')+card(p(k.fpy),'First-pass yield')+
     `<div style='flex:1 1 180px;background:#FABE2E;border-radius:6px;padding:18px 20px;color:#171717'><div style='font-size:12px;font-weight:700;letter-spacing:1px'>QUALITY ASSURED</div><div style='font-size:22px;font-weight:700;margin-top:4px'>ISO 9001</div><div style='font-size:12px;margin-top:6px'>${esc(stmt)}</div></div></div>`;
 }
 function renderWeb(){
@@ -1766,7 +1766,7 @@ function renderWeb(){
   const {k}=webFigures(), code=embedCode();
   $('wPreview').innerHTML=code; $('wCode').value=code;
   const el=$('wCheck');
-  el.textContent = `Figures from ${fmtDate(webFrom())} to today: ${k.jobsCompleted} jobs completed, on-time delivery based on ${k.deliveries} deliveries, first-pass yield based on ${k.relLines} released job lines.` + (k.deliveries<20?' Check before publishing: a percentage based on only a handful of deliveries can swing a long way.':'');
+  el.textContent = `Figures from ${fmtDate(webFrom())} to today: ${k.jobsCompleted} jobs completed, on-time completion based on ${k.deliveries} completed jobs, first-pass yield based on ${k.relLines} released job lines.` + (k.deliveries<20?' Check before publishing: a percentage based on only a handful of deliveries can swing a long way.':'');
   el.className='status-line '+(k.deliveries<20?'status-warn':'status-ok');
 }
 // ═══ SIGNATURES ═══
