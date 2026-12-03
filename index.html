@@ -946,6 +946,15 @@ The printed options are circled by hand. A circled PASS or a circled Yes = "PASS
 Handwritten N/A = "N/A". If nothing is circled or written for that row, use "".
 Dates on the card are Australian (day/month/year). If a field is not visible, use an empty string. Return only the JSON object.`;
 
+// Pull the JSON object out of the AI's reply, even if it adds a note before or after it
+function parseAiJson(raw){
+  if(raw && typeof raw==='object') return raw;
+  const t=String(raw||'').replace(/```json|```/gi,'').trim();
+  try{ return JSON.parse(t); }catch(_){}
+  const a=t.indexOf('{'), b=t.lastIndexOf('}');
+  if(a>=0 && b>a){ try{ return JSON.parse(t.slice(a,b+1)); }catch(_){} }
+  throw new Error('the AI replied: "'+t.slice(0,160)+(t.length>160?'…':'')+'"');
+}
 function handleFiles(files, fromMail){
   if(!files||!files.length) return;
   if(!fromMail) mailCurrent=null;
@@ -968,7 +977,7 @@ async function readWithAI(b64, mime){
     let out={}; try{ out=await res.json(); }catch(_){}
     if(!res.ok) throw new Error((out&&out.error)||('Edge function error: '+res.status));
     const raw=out.text||out.result||'{}';
-    const f= typeof raw==='string' ? JSON.parse(raw.replace(/```json|```/g,'').trim()) : raw;
+    const f=parseAiJson(raw);
     fillFromAI(f);
     aiStatus.classList.remove('show');
     const n=STAGES.filter(s=>checkVals[s.key]).length;
@@ -1370,7 +1379,7 @@ async function ncrFieldsFromAI(file){
   let out={}; try{ out=await res.json(); }catch(_){}
   if(!res.ok) throw new Error((out&&out.error)||('Edge function error: '+res.status));
   const raw=out.text||out.result||'{}';
-  const f= typeof raw==='string' ? JSON.parse(raw.replace(/```json|```/g,'').trim()) : raw;
+  const f=parseAiJson(raw);
   const o={}; NCR_FORM_KEYS.forEach(k=>o[k]=String(f[k]??'').trim());
   o._uncertain=String(f.uncertain||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean); o._ai=true; return o;
 }
