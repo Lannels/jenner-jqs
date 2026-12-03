@@ -365,7 +365,7 @@ textarea{resize:vertical;min-height:64px}
         <div class="form-row"><div><label>Part / Job Description</label><input type="text" id="fDesc" placeholder="What was machined or repaired"></div></div>
         <div class="form-row fr3">
           <div><label>Material / Specification</label><input type="text" id="fMaterial"></div>
-          <div><label>Drawing / Rev</label><input type="text" id="fDrawing"></div>
+          <div><label>Drawing No</label><input type="text" id="fDrawing"></div>
           <div><label>Heat / Batch Number</label><input type="text" id="fHeat" placeholder="If applicable"></div>
         </div>
         <div class="form-row fr3">
@@ -540,7 +540,7 @@ textarea{resize:vertical;min-height:64px}
       <div class="form-row"><div><label>Part Description</label><input type="text" id="rPart"></div></div>
       <div class="form-row fr4">
         <div><label>Material</label><input type="text" id="rMat"></div>
-        <div><label>Drawing / Rev</label><input type="text" id="rDrw"></div>
+        <div><label>Drawing No</label><input type="text" id="rDrw"></div>
         <div><label>Qty Ordered</label><input type="number" id="rQo"></div>
         <div><label>Qty Supplied</label><input type="number" id="rQs"></div>
       </div>
@@ -927,6 +927,7 @@ Return ONLY a valid JSON object with these keys:
   "customer": "the Client name",
   "description": "the job title or Description",
   "material": "the Material row",
+  "drawing_no": "the Drawing No row (include any revision written with it)",
   "po_number": "Purchase Order Numbers row",
   "quantity": "Quantity Ordered row, number only",
   "start_date": "Start Date in YYYY-MM-DD format",
@@ -992,7 +993,7 @@ async function readWithAI(b64, mime){
 function fillFromAI(f){
   if(!f) return;
   const set=(id,v)=>{ if(v!==undefined&&v!==null&&String(v).trim()!=='') $(id).value=String(v).trim(); };
-  set('fJobNo',f.job_no); set('fCustomer',f.customer); set('fDesc',f.description); set('fMaterial',f.material); set('fRef',f.po_number);
+  set('fJobNo',f.job_no); set('fCustomer',f.customer); set('fDesc',f.description); set('fMaterial',f.material); set('fRef',f.po_number); set('fDrawing',f.drawing_no);
   const q=parseFloat(f.quantity); if(!isNaN(q)){ $('fQtyO').value=q; $('fQtyS').value=q; }
   if(/^\d{4}-\d{2}-\d{2}$/.test(f.start_date||'')) $('fOpened').value=f.start_date;
   if(/^\d{4}-\d{2}-\d{2}$/.test(f.end_date||'')) $('fRequired').value=f.end_date;
@@ -1147,7 +1148,7 @@ function cocPdf(jobNo, opts={}){
   box(ml,half,'CUSTOMER',L.customer); box(ml+half+4,half,'CUSTOMER ORDER / REF',L.customer_ref); y+=17;
   box(ml,half,'JENNER JOB NO',L.job_no); box(ml+half+4,half,'RELEASE DATE',fmtLong(L.release_date)); y+=20;
   // items table
-  const cols=[{h:'Item',w:10},{h:'Part description',w:58},{h:'Drawing / rev',w:34},{h:'Material',w:36},{h:'Qty ord',w:13},{h:'Qty sup',w:13},{h:'Final insp.',w:18}];
+  const cols=[{h:'Item',w:10},{h:'Part description',w:58},{h:'Drawing No',w:34},{h:'Material',w:36},{h:'Qty ord',w:13},{h:'Qty sup',w:13},{h:'Final insp.',w:18}];
   doc.setFillColor(...BLACK); doc.rect(ml,y,cw,7,'F'); doc.setTextColor(...GOLD); doc.setFontSize(7); doc.setFont('helvetica','bold');
   let x=ml; cols.forEach(c=>{ doc.text(c.h,x+1.5,y+4.7); x+=c.w; }); y+=7;
   lines.forEach((r,i)=>{
@@ -1273,7 +1274,7 @@ function cocFromModal(){ const r=DATA.allReg.find(x=>x.id===modalRegId); if(r){ 
 function csv(rows){ return '﻿'+rows.map(r=>r.map(v=>{ v=v===null||v===undefined?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(',')).join('\r\n'); }
 function download(name,text){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
 function exportReg(){
-  const h=['Record ID','Job No','Customer','Customer Ref / PO','Part Description','Material','Drawing / Rev','Operator','Qty Ordered','Qty Supplied','Job Opened','Required Delivery','Actual Delivery',...STAGES.map(s=>s.label.replace('·','-')),'Heat / Batch','Released (Y/N)','Released By','Release Date','CoC Number','CoC Date','CoC Issued By','Hours Logged','Record Source','Notes','Inspection Result','Completed Date','Days Late','On Time','NCRs','First Pass','Open & Past Due'];
+  const h=['Record ID','Job No','Customer','Customer Ref / PO','Part Description','Material','Drawing No','Operator','Qty Ordered','Qty Supplied','Job Opened','Required Delivery','Actual Delivery',...STAGES.map(s=>s.label.replace('·','-')),'Heat / Batch','Released (Y/N)','Released By','Release Date','CoC Number','CoC Date','CoC Issued By','Hours Logged','Record Source','Notes','Inspection Result','Completed Date','Days Late','On Time','NCRs','First Pass','Open & Past Due'];
   const rows=DATA.reg.map(r=>{const c=C(r); return [r.record_id,r.job_no,r.customer,r.customer_ref,r.part_desc,r.material,r.drawing,r.operator,r.qty_ordered,r.qty_supplied,fmtDate(r.job_opened),fmtDate(r.required_date),fmtDate(r.actual_delivery),...STAGES.map(s=>r[s.key]),r.heat_no,r.released,r.released_by,fmtDate(r.release_date),r.coc_no,fmtDate(r.coc_date),r.coc_by,r.hours,r.source,r.notes,c.result,fmtDate(c.completed),c.daysLate,c.onTime===null?'':c.onTime?'Y':'N',c.ncrs,c.firstPass===null?'':c.firstPass?'Y':'N',c.pastDue?'Y':''].map(v=>v==='—'?'':v);});
   download(`JEN-QMS-REG-001 Job Register ${today()}.csv`, csv([h,...rows]));
 }
@@ -1404,7 +1405,7 @@ function ncrFromForm(f){
   return {
     nNo: formNcrNo(f.NCR_Number), nDate: formDate(f.Date_Raised), nJob: formJobNo(f.Job_Number), nCust: f.Client||'',
     nType: type, nStage: stage?stage[0]:'', nRaised: f.Raised_By||'',
-    nDesc: join([f.What_Is_Wrong, line('Part',f.Part_Description), line('Drawing / Rev',f.Drawing_Revision), qty, line('Machinist',f.Machinist), where==='CUSTOMER_RETURN'?'Found: customer return':'']),
+    nDesc: join([f.What_Is_Wrong, line('Part',f.Part_Description), line('Drawing No',f.Drawing_Revision), qty, line('Machinist',f.Machinist), where==='CUSTOMER_RETURN'?'Found: customer return':'']),
     nImm: join([line('Parts tagged & set aside',FORM_NICE(f.Parts_Tagged)), line('Disposition',FORM_NICE(f.Disposition)), f.Action_Taken,
                 f.Customer_Notified?('Customer notified: '+FORM_NICE(f.Customer_Notified)+(f.Customer_Notified_Date?' ('+f.Customer_Notified_Date+')':'')):'']),
     nRoot: join([f.Cause?FORM_NICE(f.Cause)+(f.Cause_Details?' — '+f.Cause_Details:''):f.Cause_Details]),
